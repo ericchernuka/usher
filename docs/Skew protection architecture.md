@@ -67,22 +67,22 @@ The handler is `createAssetFallback()` in `@ericchernuka/usher-cloudflare/worker
 
 Core is built from behaviours, and `createAppUpdates` composes them. It exports the update state and the refresh through the handle, plus the notice and the test tab; the rest are internal. See [ADR 0012](adr/0012-core-is-built-from-behaviours.md) and the [design document](Behaviour-first%20API%20architecture.md). Dependencies point one way: the update state reads the version check and the dismissal, the notice reads the update state and the refresh, and nothing reads upward.
 
-| Module                | Owns                                                                                                                                                     |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readable.ts`         | The `Readable` contract, and a set of listeners that starts its owner on the first subscriber and stops it after the last.                               |
-| `tab.ts`              | A tab: the environment and the server clock. Behaviours reach both through it, and apps see only `now()`.                                                |
-| `version-check.ts`    | The last valid build facts observed, the poll schedule, the in-flight request and its 30-second timeout, focus and visibility rechecks, check problems.  |
-| `signals.ts`          | The two signals and each one's memory: outdated since for escalation, and the reason last seen for sticky urgency.                                       |
-| `prompt-dismissal.ts` | The shared dismissal timestamp, in memory and in localStorage, the storage event subscription, and how long a dismissal quiets a dismissable claim.      |
-| `update-state.ts`     | The signals' trackers, the published snapshot, and the one deadline timer for the next change of attention.                                              |
-| `refresh.ts`          | Refresh blockers, the one refresh attempt that concurrent callers share, and whether it is in flight.                                                    |
-| `update-notice.ts`    | The notice a surface should show, and a local close.                                                                                                     |
-| `update-surface.ts`   | The connection to an imperative surface: what it last showed, and the guard against a surface that re-triggers itself.                                   |
-| `visible-timer.ts`    | One pending timer for its owner: the browser timer, the visibility subscription while armed, and the wait for a delay longer than a browser timer holds. |
-| `server-clock.ts`     | The offset between server time and monotonic time.                                                                                                       |
-| `options.ts`          | Nothing. Validates each behaviour's options and applies their defaults.                                                                                  |
-| `environment.ts`      | Nothing. Describes what core needs from a tab: clocks, timers, fetch, storage, visibility, focus and reload.                                             |
-| `fake-environment.ts` | The fake tab with virtual time that core's tests and `/testing` share.                                                                                   |
+| Module                | Owns                                                                                                                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readable.ts`         | The `Readable` contract, and a set of listeners that starts its owner on the first subscriber and stops it after the last.                                                        |
+| `tab.ts`              | A tab: the environment and the server clock. Behaviours reach both through it, and apps see only `now()`.                                                                         |
+| `version-check.ts`    | The last valid build facts observed and when they were served, the poll schedule, the in-flight request and its 30-second timeout, focus and visibility rechecks, check problems. |
+| `signals.ts`          | The two signals and each one's memory: outdated since and the last caught-up time for escalation, and the reason last seen for sticky urgency.                                    |
+| `prompt-dismissal.ts` | The shared dismissal timestamp, in memory and in localStorage, the storage event subscription, and how long a dismissal quiets a dismissable claim.                               |
+| `update-state.ts`     | The signals' trackers, the published snapshot, and the one deadline timer for the next change of attention.                                                                       |
+| `refresh.ts`          | Refresh blockers, the one refresh attempt that concurrent callers share, and whether it is in flight.                                                                             |
+| `update-notice.ts`    | The notice a surface should show, and a local close.                                                                                                                              |
+| `update-surface.ts`   | The connection to an imperative surface: what it last showed, and the guard against a surface that re-triggers itself.                                                            |
+| `visible-timer.ts`    | One pending timer for its owner: the browser timer, the visibility subscription while armed, and the wait for a delay longer than a browser timer holds.                          |
+| `server-clock.ts`     | The offset between server time and monotonic time.                                                                                                                                |
+| `options.ts`          | Nothing. Validates each behaviour's options and applies their defaults.                                                                                                           |
+| `environment.ts`      | Nothing. Describes what core needs from a tab: clocks, timers, fetch, storage, visibility, focus and reload.                                                                      |
+| `fake-environment.ts` | The fake tab with virtual time that core's tests and `/testing` share.                                                                                                            |
 
 `environment.ts` is the one internal seam. Its browser adapter is the only code that touches globals, and the tests replace it with the fake. It is not part of the public interface: an app that tests its own update UI uses `createTestTab()` from `/testing`, which exposes `now`, `deploy` and `advance` and not the seam.
 
@@ -90,7 +90,7 @@ Each behaviour holds timers, listeners and requests only while it has a subscrib
 
 The update state has a single `evaluate()`, which the version check, the dismissal and visibility changes call. It asks each signal for its claim, asks the dismissal whether a dismissable claim is quiet and turns it into `passive` / `dismissed`, publishes the loudest claim, and sets the deadline timer for the earliest time a claim says it may change. The earlier signal in the list wins a tie, and the preset lists forced update, rollback, then escalation. Snapshot identity stays stable while attention, reason, and the latest build facts remain unchanged.
 
-A tab is outdated since the build time of the first build it saw supersede its own, clamped to its own build time. `escalation()` keeps that time and measures the prompt and urgent thresholds from it. Later deploys do not move it, and a response that matches the running version clears it. See [ADR 0005](adr/0005-escalate-from-outdated-since.md).
+A tab is outdated since the build time of the first build it saw supersede its own, clamped to its own build time and to the last response that served its own build, and never later than the response that first served the newer build. `escalation()` keeps that time and measures the prompt and urgent thresholds from it. Later deploys do not move it, and a response that matches the running version clears it. The version check records the server time of each response with the build facts, so a rollback, a roll forward or a late deploy of an old build does not count as time the tab spent behind. A prompt dismissal applies from the prompt start the build time alone gives. See [ADR 0005](adr/0005-escalate-from-outdated-since.md).
 
 Escalation compares source versions. Sticky urgency compares commit times for a rollback and running-build time against the forced-update cutoff, and keeps the reason it saw last. Rollback and forced-update knowledge remains urgent after later deployments, including a deployment that matches the running version.
 

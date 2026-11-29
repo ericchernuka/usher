@@ -7,7 +7,10 @@ const BuildFactsSchema = valibot.object({
   version: valibot.pipe(valibot.string(), valibot.nonEmpty()),
   /** Commit time (ISO). Orders builds: lower than the running build's = rollback. */
   commitTime: Timestamp,
-  /** When the build ran (ISO). A running app is outdated from the build time of the first build that supersedes its own. */
+  /**
+   * When the build ran (ISO). A running app is outdated from the build time of the first build that supersedes its own,
+   * but never from before the app last saw its own build served.
+   */
   buildTime: Timestamp,
   /**
    * Running apps whose build ran before this time (ISO) must update. It is a build time,
@@ -40,8 +43,9 @@ export const isSuperseded = ({ running, latest }: Builds) =>
   latest.version !== running.version
 
 /**
- * The time from which a running app that first sees `latest` counts as outdated: the
- * latest build's build time, and never earlier than the running build's own.
+ * The time from which a running app that first sees `latest` counts as outdated by build
+ * time alone: the latest build's build time, and never earlier than the running build's own.
+ * Escalation also bounds it by when the app last caught up.
  */
 export const supersededAt = ({ running, latest }: Builds) =>
   Math.max(Date.parse(running.buildTime), Date.parse(latest.buildTime))

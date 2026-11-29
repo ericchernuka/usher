@@ -32,7 +32,7 @@ The time associated with the source commit, used to order source revisions.
 _Avoid_: Build time.
 
 **Outdated since**:
-The time from which a running app counts as outdated: the build time of the first build it saw supersede its running build. Later deploys do not move it, and catching up clears it.
+The time from which a running app counts as outdated: the build time of the first build it saw supersede its running build, never earlier than the running build's own build time or the time of the last response that served the running build, and never later than the time of the response that first served the newer build. Later deploys do not move it, and catching up clears it.
 _Avoid_: Build age, which counts from the running build's own build time and so punishes a freshly loaded app on an old build.
 
 **Time outdated**:
