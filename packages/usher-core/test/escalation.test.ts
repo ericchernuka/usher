@@ -236,6 +236,210 @@ describe('counting from when the tab became outdated', () => {
     expect(store.state.get().attention).toBe('passive')
   })
 
+  test("given a rollback to the tab's build, when the rolled-back build is promoted again a day after it was built, then the count starts from when the tab was last caught up", async ({
+    app,
+    tab,
+  }) => {
+    tab.setSystemTime('2026-11-17T09:00:00Z')
+    const rolledBack = deployedAt('2026-11-17T09:00:00.000Z')
+    server.use(serveBuild(rolledBack))
+    const store = app.create({ pollInterval: HOUR })
+    app.subscribe(store)
+    await tab.runFor(13 * HOUR)
+    expect(store.state.get().attention).toBe('prompt')
+
+    server.use(serveBuild(running))
+    await tab.runFor(12 * HOUR)
+    expect(store.state.get().reason).toBe('caught-up')
+
+    server.use(serveBuild(rolledBack))
+    await app.poll()
+    expect(store.state.get()).toMatchObject({
+      attention: 'passive',
+      reason: 'outdated',
+    })
+
+    await tab.runFor(12 * HOUR - 2 * MINUTE)
+    expect(store.state.get().attention).toBe('passive')
+
+    await tab.runFor(MINUTE)
+    expect(store.state.get().attention).toBe('prompt')
+  })
+
+  test("given a build deployed a day after it was made, then it starts passive and prompts 12 hours after the last response that served the tab's build", async ({
+    app,
+    tab,
+  }) => {
+    tab.setSystemTime('2026-11-17T09:00:00Z')
+    server.use(serveBuild(running))
+    const store = app.create({ pollInterval: DAY })
+    app.subscribe(store)
+    await tab.waitForResponse()
+    await tab.runFor(3 * HOUR)
+    await app.poll()
+
+    server.use(serveBuild(deployedAt('2026-11-16T12:00:00.000Z')))
+    await app.poll()
+    expect(store.state.get()).toMatchObject({
+      attention: 'passive',
+      reason: 'outdated',
+    })
+
+    await tab.runFor(12 * HOUR - 2 * MINUTE)
+    expect(store.state.get().attention).toBe('passive')
+
+    await tab.runFor(MINUTE)
+    expect(store.state.get().attention).toBe('prompt')
+  })
+
+  test('given a prompt dismissed before a rollback, when the rolled-back build returns, then the dismissal still quiets its prompt', async ({
+    app,
+    tab,
+  }) => {
+    tab.setSystemTime('2026-11-17T09:00:00Z')
+    const rolledBack = deployedAt('2026-11-17T09:00:00.000Z')
+    server.use(serveBuild(rolledBack))
+    const store = app.create({ pollInterval: HOUR, urgentAfter: false })
+    app.subscribe(store)
+    await tab.runFor(13 * HOUR)
+    expect(store.state.dismiss()).toBe(true)
+
+    server.use(serveBuild(running))
+    await tab.runFor(HOUR)
+    expect(store.state.get().reason).toBe('caught-up')
+
+    server.use(serveBuild(rolledBack))
+    await tab.runFor(HOUR)
+    expect(store.state.get()).toMatchObject({
+      attention: 'passive',
+      reason: 'outdated',
+    })
+
+    await tab.runFor(13 * HOUR)
+    expect(store.state.get()).toMatchObject({
+      attention: 'passive',
+      reason: 'dismissed',
+    })
+  })
+
+  test('given the tab caught up before the server clock was known, when a fast local clock is corrected, then the count starts no later than the newer build was seen', async ({
+    app,
+    tab,
+  }) => {
+    tab.setSystemTime('2026-11-18T15:00:00Z')
+    server.use(serveBuild(running, { date: null }))
+    const store = app.create({ pollInterval: DAY })
+    app.subscribe(store)
+    await tab.waitForResponse()
+
+    server.use(
+      serveBuild(deployedAt('2026-11-17T08:00:00.000Z'), {
+        skewMs: -30 * HOUR,
+      }),
+    )
+    await app.poll()
+    expect(store.state.get().attention).toBe('passive')
+
+    await tab.runFor(12 * HOUR - MINUTE)
+    expect(store.state.get().attention).toBe('passive')
+
+    await tab.runFor(MINUTE)
+    expect(store.state.get().attention).toBe('prompt')
+  })
+
+  test('given a slow local clock, when the server clock corrects it, then the last caught-up time is on the server clock', async ({
+    app,
+    tab,
+  }) => {
+    tab.setSystemTime('2026-11-16T03:00:00Z')
+    server.use(serveBuild(running, { skewMs: 30 * HOUR }))
+    const store = app.create({ pollInterval: DAY })
+    app.subscribe(store)
+    await tab.waitForResponse()
+
+    server.use(
+      serveBuild(deployedAt('2026-11-16T09:00:00.000Z'), {
+        skewMs: 30 * HOUR,
+      }),
+    )
+    await app.poll()
+
+    expect(store.state.get()).toMatchObject({
+      attention: 'passive',
+      reason: 'outdated',
+    })
+  })
+
+  test('given one response that serves the running build again mid-escalation, then the count starts over from that response', async ({
+    app,
+    tab,
+  }) => {
+    tab.setSystemTime('2026-11-17T09:00:00Z')
+    const newerBuild = deployedAt('2026-11-17T09:00:00.000Z')
+    server.use(serveBuild(newerBuild))
+    const store = app.create({ pollInterval: DAY })
+    app.subscribe(store)
+    await tab.waitForResponse()
+    await tab.runFor(23 * HOUR)
+    expect(store.state.get().attention).toBe('prompt')
+
+    server.use(serveBuild(running))
+    await app.poll()
+    server.use(serveBuild(newerBuild))
+    await app.poll()
+    expect(store.state.get().attention).toBe('passive')
+
+    await tab.runFor(12 * HOUR - 2 * MINUTE)
+    expect(store.state.get().attention).toBe('passive')
+
+    await tab.runFor(MINUTE)
+    expect(store.state.get().attention).toBe('prompt')
+  })
+
+  test("given the app stopped listening after catching up, when it resubscribes long after a deploy, then it counts from the deploy's build time", async ({
+    app,
+    tab,
+  }) => {
+    tab.setSystemTime('2026-11-17T09:00:00Z')
+    server.use(serveBuild(running))
+    const store = app.create()
+    const stop = app.subscribe(store)
+    await tab.waitForResponse()
+    stop()
+
+    server.use(serveBuild(deployedAt('2026-11-17T10:00:00.000Z')))
+    await tab.advance(30 * HOUR)
+    app.subscribe(store)
+    await tab.waitForResponse()
+
+    expect(store.state.get()).toMatchObject({
+      attention: 'urgent',
+      reason: 'outdated',
+    })
+  })
+
+  test('given a tab hidden across a deploy, when it shows again, then the time it last caught up does not move to when it woke', async ({
+    app,
+    tab,
+  }) => {
+    tab.setSystemTime('2026-11-17T09:00:00Z')
+    server.use(serveBuild(running))
+    const store = app.create()
+    app.subscribe(store)
+    await tab.waitForResponse()
+    tab.setVisibility('hidden')
+
+    server.use(serveBuild(deployedAt('2026-11-17T10:00:00.000Z')))
+    await tab.runFor(30 * HOUR)
+    tab.setVisibility('visible')
+    await tab.waitForResponse()
+
+    expect(store.state.get()).toMatchObject({
+      attention: 'urgent',
+      reason: 'outdated',
+    })
+  })
+
   test('given a tab that loads a build superseded long ago, then it is urgent at once', async ({
     app,
     tab,

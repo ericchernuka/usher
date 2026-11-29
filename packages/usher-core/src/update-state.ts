@@ -5,11 +5,12 @@ import { createListeners, type Readable } from './readable'
 import type { Moment, Signal } from './signals'
 import { insideTab, type Tab } from './tab'
 import { attentionRank, type UpdateState, type Updates } from './types'
+import type { LatestBuild } from './version-check'
 import { createVisibleTimer } from './visible-timer'
 
 export interface UpdateStateParts {
   running: BuildFacts
-  latest: Readable<BuildFacts | undefined>
+  latest: Readable<LatestBuild | undefined>
   signals: ReadonlyArray<Signal>
   dismissal: PromptDismissal
 }
@@ -32,7 +33,7 @@ function sameState(next: UpdateState, current: UpdateState) {
 class UpdateStateStore implements Updates {
   readonly #tab: Tab
   readonly #running: BuildFacts
-  readonly #latest: Readable<BuildFacts | undefined>
+  readonly #latest: Readable<LatestBuild | undefined>
   readonly #dismissal: PromptDismissal
   readonly #signals: ReadonlyArray<Signal>
   readonly #deadline: ReturnType<typeof createVisibleTimer>
@@ -76,13 +77,21 @@ class UpdateStateStore implements Updates {
     })
 
   #decide = (dismissedAt = this.#dismissal.get()): Verdict | undefined => {
-    const latest = this.#latest.get()
+    const served = this.#latest.get()
 
-    if (!latest) {
+    if (!served) {
       return undefined
     }
 
-    const moment = { running: this.#running, latest, now: this.#tab.now() }
+    const latest = served.facts
+
+    const moment = {
+      running: this.#running,
+      latest,
+      servedAt: served.servedAt,
+      now: this.#tab.now(),
+    }
+
     const asks = this.#asks(moment, dismissedAt)
 
     const state = asks.reduce<UpdateState>(

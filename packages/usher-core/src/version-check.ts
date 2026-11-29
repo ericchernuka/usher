@@ -10,11 +10,18 @@ import { createVisibleTimer } from './visible-timer'
 const MIN_FOCUS_CHECK_GAP_MS = 60_000
 const FETCH_TIMEOUT_MS = 30_000
 
+/** The latest build facts a version check saw served, and when */
+export interface LatestBuild {
+  facts: BuildFacts
+  /** Server time of the response that last served them */
+  servedAt: number
+}
+
 interface VersionCheckSettings {
   versionUrl: string
   pollInterval: number
   env: Environment
-  clock: { observe(serverTime: number): void }
+  clock: { now(): number; observe(serverTime: number): void }
   onCheckProblem: VersionCheckOptions['onCheckProblem']
 }
 
@@ -80,7 +87,7 @@ function warning(problem: CheckProblem) {
   return `[usher] ${problem.versionUrl} should return build facts as JSON, but returned ${returned(problem)}. Updates cannot be detected until it does.`
 }
 
-class VersionCheck implements Readable<BuildFacts | undefined> {
+class VersionCheck implements Readable<LatestBuild | undefined> {
   readonly #settings: VersionCheckSettings
   readonly #poll: ReturnType<typeof createVisibleTimer>
   readonly #listeners = createListeners({
@@ -88,7 +95,7 @@ class VersionCheck implements Readable<BuildFacts | undefined> {
     stop: () => this.#stop(),
   })
 
-  #latest: BuildFacts | undefined
+  #latest: LatestBuild | undefined
   #lastCheck: { monotonic: number; wall: number } | undefined
   #reported = false
   #watching: Watching | undefined
@@ -212,7 +219,7 @@ class VersionCheck implements Readable<BuildFacts | undefined> {
     }
 
     this.#reported = false
-    this.#latest = facts
+    this.#latest = { facts, servedAt: this.#settings.clock.now() }
     this.#listeners.notify()
   }
 
@@ -271,7 +278,7 @@ class VersionCheck implements Readable<BuildFacts | undefined> {
 export function createVersionCheck(
   tab: Tab,
   options: VersionCheckOptions,
-): Readable<BuildFacts | undefined> {
+): Readable<LatestBuild | undefined> {
   const { versionUrl, pollInterval } = resolveVersionCheck(options)
 
   return new VersionCheck({

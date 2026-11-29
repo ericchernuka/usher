@@ -13,11 +13,13 @@ export type Claim =
 
 export interface Asked {
   claim: Claim
-  dismissableFrom?: number
+  dismissableFrom?: number | undefined
   changesAt?: number | undefined
 }
 
 export interface Moment extends Builds {
+  /** Server time of the response that last served `latest` */
+  servedAt: number
   now: number
 }
 
@@ -35,21 +37,33 @@ const after = (start: number, duration: number | undefined) =>
 
 export function escalation(options: EscalationOptions): Signal {
   const { promptAfter, urgentAfter } = resolveEscalation(options)
-  let outdatedSince: number | undefined
+  let outdated: { since: number; sinceBuildTime: number } | undefined
+  let lastCaughtUpAt = -Infinity
 
   return {
     ask(moment) {
-      outdatedSince = isSuperseded(moment)
-        ? (outdatedSince ?? supersededAt(moment))
-        : undefined
+      if (!isSuperseded(moment)) {
+        outdated = undefined
+        lastCaughtUpAt = moment.servedAt
 
-      if (outdatedSince === undefined) {
         return undefined
       }
 
+      // A build can be served long after it was built, so the app fell behind
+      // no earlier than it last caught up and no later than it first saw the
+      // newer build. Dismissal keeps the build-time start, so this bound only
+      // ever lowers attention
+      outdated ??= {
+        since: Math.max(
+          supersededAt(moment),
+          Math.min(lastCaughtUpAt, moment.servedAt),
+        ),
+        sinceBuildTime: supersededAt(moment),
+      }
+
       const { now } = moment
-      const promptStart = after(outdatedSince, promptAfter)
-      const urgentStart = after(outdatedSince, urgentAfter)
+      const promptStart = after(outdated.since, promptAfter)
+      const urgentStart = after(outdated.since, urgentAfter)
 
       if (urgentStart !== undefined && now >= urgentStart) {
         return { claim: { attention: 'urgent', reason: 'outdated' } }
@@ -64,7 +78,7 @@ export function escalation(options: EscalationOptions): Signal {
 
       return {
         claim: { attention: 'prompt', reason: 'outdated' },
-        dismissableFrom: promptStart,
+        dismissableFrom: after(outdated.sinceBuildTime, promptAfter),
         changesAt: urgentStart,
       }
     },

@@ -143,7 +143,7 @@ Rollback or forced-update cutoff observed ────────────�
 
 Every state except `unknown` includes `latest`, the build facts reported by the server.
 
-- **Time outdated:** Measured from the build time of the first newer build seen (`outdated since`), not the running build's own age. Later deploys do not restart the clock, so deploy frequency does not change when prompts appear; catching up resets it.
+- **Time outdated:** Measured from the build time of the first newer build seen (`outdated since`), not the running build's own age, and never from before the running app last saw its own build served. Later deploys do not restart the clock, so deploy frequency does not change when prompts appear; catching up resets it. A running app that recently saw its own build served does not count a build rolled forward again, or deployed long after it was built, as already old.
 - **Sticky urgency:** Rollback and forced-update urgency persists until reload, even if a later check reports the running version again. A forced-update cutoff applies even when the version matches, and urgent attention cannot be dismissed.
 - **Prompt dismissal:** Stores its server timestamp in `localStorage`, quieting every eligible running app on the same origin until urgent attention (or for `promptSnooze`, never past urgent). With `urgentAfter: false` and no `promptSnooze`, a dismissed prompt stays dismissed.
 
@@ -347,7 +347,7 @@ await tab.advance(5 * 60_000) // five minutes: next check sees the deploy
 await tab.advance(12 * 60 * 60_000) // twelve hours: app shows its prompt
 ```
 
-Before the first `deploy`, the test tab behaves as offline. Its clock starts at real time and moves only via `advance`; leave `setTimeout` unfaked while advancing so async checks can settle. Set `buildTime` to `new Date(tab.now()).toISOString()` on deployed builds to start the outdated clock there, and keep `commitTime` so the deploy is not treated as a rollback.
+Before the first `deploy`, the test tab behaves as offline. Its clock starts at real time and moves only via `advance`; leave `setTimeout` unfaked while advancing so async checks can settle. Set `buildTime` to `new Date(tab.now()).toISOString()` on deployed builds to start the outdated clock there, and keep `commitTime` so the deploy is not treated as a rollback. An earlier `buildTime` makes the app outdated for longer, unless the test deployed the running build first: the clock never starts before the app last saw its own build served.
 
 This recipe uses `@ericchernuka/usher-core` and works in any test runner. To test through `@ericchernuka/usher-plugin/client`, run tests through Vite with `usher()` configured (and inline the plugin in Vitest Node environments):
 
