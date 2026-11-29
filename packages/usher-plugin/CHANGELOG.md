@@ -1,5 +1,12 @@
 # @ericchernuka/usher-plugin
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies [c788253]
+  - @ericchernuka/usher-core@0.2.3
+
 ## 0.2.2
 
 ### Patch Changes
