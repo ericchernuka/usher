@@ -1,5 +1,11 @@
 # @ericchernuka/usher-cloudflare
 
+## 0.2.3
+
+### Patch Changes
+
+- @ericchernuka/usher-plugin@0.2.3
+
 ## 0.2.2
 
 ### Patch Changes
