@@ -261,9 +261,6 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.1.2
         version: 6.2.1(vite@8.4.4(@types/node@26.6.6)(esbuild@0.28.2)(yaml@2.9.1))
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
       vite:
         specifier: ^8.4.4
         version: 8.4.4(@types/node@26.6.6)(esbuild@0.28.2)(yaml@2.9.1)
@@ -301,9 +298,6 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.1.2
         version: 6.2.1(vite@8.4.4(@types/node@26.6.6)(esbuild@0.28.2)(yaml@2.9.1))
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
       vite:
         specifier: ^8.4.4
         version: 8.4.4(@types/node@26.6.6)(esbuild@0.28.2)(yaml@2.9.1)
