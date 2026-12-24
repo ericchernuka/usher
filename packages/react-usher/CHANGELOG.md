@@ -1,5 +1,13 @@
 # @ericchernuka/react-usher
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies [c788253]
+- Updated dependencies [d81d58f]
+  - @ericchernuka/usher-core@0.2.3
+
 ## 0.2.2
 
 ### Patch Changes
