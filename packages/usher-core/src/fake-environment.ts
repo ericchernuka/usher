@@ -155,7 +155,9 @@ export function createFakeEnvironment(options: FakeEnvironmentOptions = {}) {
     onVisibilityChange: visibility.add,
     onFocus: focus.add,
     onStorageChange: storageChanges.add,
-    reload: () => void reloads++,
+    reload: () => {
+      reloads++
+    },
   }
 
   const moveTo = (time: number) => {
