@@ -9,7 +9,6 @@ lerna-debug.log*
 node_modules
 /packages/*/dist/
 /examples/react/*/dist/
-dist-ssr
 /build
 /coverage/
 /packages/*/coverage/
