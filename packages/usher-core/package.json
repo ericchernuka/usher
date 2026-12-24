@@ -21,7 +21,6 @@
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
-    "typecheck": "tsc",
     "test": "vitest run",
     "coverage": "vitest run --coverage"
   },

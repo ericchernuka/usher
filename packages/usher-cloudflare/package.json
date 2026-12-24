@@ -21,7 +21,6 @@
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
-    "typecheck": "tsc && tsc -p test/edge",
     "test": "vitest run",
     "test:edge": "vitest run --config vitest.edge.config.ts",
     "coverage": "vitest run --coverage"
