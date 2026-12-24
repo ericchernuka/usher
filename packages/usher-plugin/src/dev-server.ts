@@ -67,17 +67,20 @@ function answerDeploy(simulation: DeploySimulation) {
   return (req: IncomingMessage, res: ServerResponse) => {
     if (req.method !== 'POST') {
       res.setHeader('Allow', 'POST')
+      reply(res, 405, { type: 'text/plain', text: 'Use POST.' })
 
-      return reply(res, 405, { type: 'text/plain', text: 'Use POST.' })
+      return
     }
 
     // A browser sends JSON to another origin only after a preflight, which this
     // server does not answer. So no page on another site can trigger a deploy.
     if (!req.headers['content-type']?.startsWith('application/json')) {
-      return reply(res, 415, {
+      reply(res, 415, {
         type: 'text/plain',
         text: '[usher] send the deploy as Content-Type: application/json.',
       })
+
+      return
     }
 
     deploy(req, res, simulation).catch(() => res.destroy())

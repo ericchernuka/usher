@@ -207,7 +207,9 @@ class VersionCheck implements Readable<LatestBuild | undefined> {
 
   #accept = (outcome: Outcome) => {
     if ('kind' in outcome) {
-      return this.#reportOnce(outcome)
+      this.#reportOnce(outcome)
+
+      return
     }
 
     const { res, facts } = outcome

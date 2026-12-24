@@ -18,8 +18,7 @@ pnpm exec playwright install chromium webkit
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm check`        | Coverage first, then all checks in parallel                                                                                                           |
 | `pnpm build`        | tsdown for each package, then the examples                                                                                                            |
-| `pnpm check:types`  | `tsc` per package and example (plus Workers types for the edge tests)                                                                                 |
-| `pnpm lint`         | oxlint, type-aware, with the vendored anti-slop rules (`tools/oxlint/anti-slop`) and the React Compiler rules                                         |
+| `pnpm lint`         | Builds the libraries, then oxlint via tsrs: type checks linted files with their tsconfig, type-aware, anti-slop, and React Compiler rules             |
 | `pnpm format`       | oxfmt (`pnpm check:format` checks formatting)                                                                                                         |
 | `pnpm test`         | Vitest: Node for pure unit tests, Chromium (browser mode) for browser tests, and WebKit for screen-reader announcement tests; MSW for network mocking |
 | `pnpm test:edge`    | Generated and composed workers in workerd, with R2 and asset serving                                                                                  |

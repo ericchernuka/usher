@@ -50,7 +50,9 @@ class SurfaceConnection {
     const wanted = this.#notice.get()
 
     if (!wanted) {
-      return this.#remove()
+      this.#remove()
+
+      return
     }
 
     if (this.#shown === wanted) {
