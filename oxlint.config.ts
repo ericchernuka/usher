@@ -23,10 +23,12 @@ export default defineConfig({
   },
   ignorePatterns: [
     '**/node_modules/**',
-    '**/dist/**',
-    '**/coverage/**',
-    '**/.edge-fixture/**',
-    '**/dist-worker/**',
+    'packages/*/dist/**',
+    'examples/react/*/dist/**',
+    'coverage/**',
+    'packages/*/coverage/**',
+    'packages/usher-cloudflare/.edge-fixture/**',
+    'examples/react/*/dist-worker/**',
     'tools/oxlint/anti-slop/**',
   ],
   jsPlugins: [

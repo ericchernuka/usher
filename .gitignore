@@ -7,13 +7,15 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
-dist
+/packages/*/dist/
+/examples/react/*/dist/
 dist-ssr
 /build
-coverage
+/coverage/
+/packages/*/coverage/
 .turbo
-.edge-fixture/
-dist-worker/
+/packages/usher-cloudflare/.edge-fixture/
+/examples/react/*/dist-worker/
 
 .env
 *.local
@@ -33,5 +35,3 @@ dist-worker/
 .fallow/
 
 
-.edge-fixture/
-dist-worker/
