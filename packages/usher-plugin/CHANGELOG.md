@@ -1,5 +1,14 @@
 # @ericchernuka/usher-plugin
 
+## 0.2.3
+
+### Patch Changes
+
+- d81d58f: Internal cleanup with no change in behaviour. A few functions that returned the result of a call returning nothing now make the call and return on their own line, so the code passes stricter return checks.
+- Updated dependencies [c788253]
+- Updated dependencies [d81d58f]
+  - @ericchernuka/usher-core@0.2.3
+
 ## 0.2.2
 
 ### Patch Changes
