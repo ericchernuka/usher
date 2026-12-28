@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="1024" height="1024">
+  <title>Usher</title>
+  <path fill="#4F6BFF" d="M22 54Q22 26 50 26V74a14 14 0 0 0 28 0V40Q92 52 106 40V74a42 42 0 0 1-84 0Z"/>
+  <circle fill="#FF5A26" cx="92" cy="26" r="14"/>
+</svg>
