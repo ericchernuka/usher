@@ -13,6 +13,7 @@ node_modules
 /coverage/
 /packages/*/coverage/
 .turbo
+/.scratch/
 /packages/usher-cloudflare/.edge-fixture/
 /examples/react/*/dist-worker/
 

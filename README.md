@@ -1,4 +1,8 @@
-# Usher
+<h1 align="center">
+  <img src="docs/usher.svg" width="96" height="96" alt="">
+  <br>
+  Usher
+</h1>
 
 Usher keeps running single-page apps working across deployments and guides users onto the latest build with minimal disruption.
 
